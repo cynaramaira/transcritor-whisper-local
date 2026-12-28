@@ -48,6 +48,7 @@ Clique no botão verde **Code** aqui no GitHub e escolha **Download ZIP** (ou cl
 ### Passo 3: Abra o aplicativo
 
 - **No Windows:** dê um duplo clique em `iniciar_windows.bat`.
+  - *Aviso do Windows:* como é um arquivo `.bat` baixado da internet, o Windows pode bloquear na primeira vez. Se aparecer a tela azul de proteção, clique em **Mais informações** e depois em **Executar mesmo assim**. Se continuar bloqueado, clique com o **botão direito** em `iniciar_windows.bat`, vá em **Propriedades**, marque **Desbloquear** no fim da janela e clique em **OK**.
 - **No Linux, macOS ou pelo terminal:** dentro da pasta do projeto, execute:
 
 ```bash

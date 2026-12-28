@@ -1,45 +1,87 @@
 # Transcritor Whisper Local
 
-Interface web minimalista para transcrever áudios e vídeos **100% offline** usando `whisper.cpp` e `FFmpeg`, sem dependências npm externas.
+Interface web simples para transcrever áudios e vídeos **100% offline**, direto no seu computador, com dicionário fonético editável e leitura interativa por minutagem.
 
 O código desta interface foi desenvolvido com auxílio de inteligência artificial.
 
 ## O que você consegue fazer
 
-- Enviar arquivos de áudio ou vídeo por arrastar e soltar (`.mp3`, `.wav`, `.m4a`, `.mp4`, `.mkv`, `.mov`, `.ogg`, entre outros).
-- Informar nomes próprios ou o assunto da gravação para melhorar a precisão do reconhecimento.
-- Acompanhar o progresso da transcrição em tempo real, com fallback automático entre **GPU CUDA**, **GPU Vulkan** e **CPU**.
-- Ler o resultado frase a frase na aba **Interativo**:
+- Enviar áudios ou vídeos arrastando e soltando na tela (`.mp3`, `.wav`, `.m4a`, `.mp4`, `.mkv`, `.mov`, `.ogg`, entre outros).
+- Informar nomes próprios ou o assunto da gravação para melhorar a precisão logo na primeira passada.
+- Acompanhar o progresso em tempo real, com uso automático de **GPU NVIDIA (CUDA)**, **GPU Vulkan** ou **CPU**.
+- Revisar frase a frase na aba **Interativo**:
   - passe o mouse sobre uma frase para ver a minutagem acima dela;
-  - clique na frase para abrir o botão **Escutar** e ouvir a partir daquele instante;
-  - ative o modo **Tela cheia** para revisar com mais conforto.
+  - clique na frase para abrir o botão **Escutar** e ouvir exatamente daquele ponto;
+  - use o modo **Tela cheia** para ler com mais conforto.
 - Copiar ou baixar o resultado em **Texto** (`.txt`) e **SRT** (`.srt`).
-- Manter um **dicionário fonético editável** (`dicionario.txt`) com termos canônicos ou substituições diretas (`errado = certo`) e clicar em **Reaplicar dicionário** para corrigir o texto na hora sem transcrever novamente.
-- Consultar o guia rápido dentro da própria interface clicando no botão **Como usar** no topo ou passando o mouse sobre os ícones **`?`**.
-- Configurar o motor offline (FFmpeg, `whisper.cpp` e modelo) por uma janela visual que pede **permissão explícita antes de baixar** (feita apenas uma vez) e sempre oferece a opção de baixar tudo manualmente.
+- Ajustar um **dicionário personalizado** (`dicionario.txt`) com termos corretos ou substituições diretas (`errado = certo`) e clicar em **Reaplicar dicionário** para corrigir o texto na hora sem rodar o Whisper de novo.
+- Ver explicações rápidas em qualquer momento pelo botão **Como usar** ou passando o mouse sobre os ícones **`?`**.
 
-## Como executar localmente
+## O que cada programa faz (em linguagem simples)
 
-### 1. Pré-requisitos
+Para funcionar sem depender de servidores pagos ou envio de áudio para a nuvem, o projeto usa três ferramentas gratuitas e conhecidas:
 
-- **Node.js** 18 ou superior (usa apenas módulos nativos, não precisa rodar `npm install`).
-- **FFmpeg** instalado no `PATH` do sistema ou copiado para `bin/ffmpeg/`.
-- **whisper.cpp** (`whisper-cli` / `whisper-cli.exe`) no `PATH` ou na pasta `bin/`.
-- **Um modelo Whisper em formato GGML** (`ggml-*.bin`) na pasta `modelos/`.
+- **Node.js:** é o que **faz o aplicativo abrir no seu navegador** (em `http://localhost:3456`) e conversar com os arquivos do seu computador. Você não precisa saber programar nem rodar `npm install`.
+- **FFmpeg:** é o programa que **lê qualquer áudio ou vídeo** (`.mp3`, `.mp4`, `.m4a`, `.mov`, `.mkv` etc.) e **converte para o formato que o Whisper entende** (`WAV 16 kHz mono`). Sem ele, o Whisper não consegue abrir vídeos nem a maioria dos áudios comuns.
+- **whisper.cpp:** é a versão leve e local do **Whisper**, que transforma a fala em texto direto no seu PC. Quando você abre a interface pela primeira vez em um computador que ainda não tem o motor, **ela mostra uma janela visual pedindo a sua permissão antes de baixar qualquer arquivo**. Essa configuração é feita apenas uma vez e, se preferir, você pode baixar tudo manualmente.
+  - Por que essa versão (`whisper.cpp`) é boa? Porque é rápida, roda 100% offline (seus áudios nunca saem do computador), aproveita placa de vídeo quando existe e funciona bem mesmo só na CPU.
 
-### 2. Onde baixar o whisper.cpp e o modelo
+### Qual modelo de voz escolher?
 
-- **Binários do whisper.cpp:** baixe na página de releases oficial de [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp/releases) (escolha a versão CPU ou CUDA para placa NVIDIA).
-- **Modelos GGML:** baixe no repositório [ggerganov/whisper.cpp no Hugging Face](https://huggingface.co/ggerganov/whisper.cpp/tree/main):
-  - `ggml-large-v3-turbo-q5_0.bin` (~547 MB, recomendado para alta precisão em PT-BR).
-  - `ggml-small-q5_1.bin` (~190 MB, opção mais leve para computadores sem placa de vídeo).
+- **`ggml-large-v3-turbo-q5_0.bin` (~547 MB):** recomendado para a maioria das pessoas. Entrega **alta precisão em português** com excelente velocidade.
+- **`ggml-small-q5_1.bin` (~190 MB):** indicado para **computadores mais simples ou sem placa de vídeo**, pois é mais leve e rápido na CPU.
 
-### 3. Organize as pastas
+## Como baixar e executar localmente
 
-Coloque os arquivos baixados dentro da pasta do projeto seguindo este layout:
+### Passo 1: Instale o Node.js (obrigatório para abrir o app)
+
+1. Acesse [nodejs.org](https://nodejs.org/).
+2. Baixe a versão **LTS** (recomendada para a maioria dos usuários).
+3. Abra o instalador e clique em avançar até concluir.
+
+Para conferir se deu certo, abra o terminal (ou Prompt de Comando) e digite `node -v`. Se aparecer um número de versão (ex.: `v20` ou `v22`), está pronto.
+
+### Passo 2: Baixe este projeto
+
+Clique no botão verde **Code** aqui no GitHub e escolha **Download ZIP** (ou clone com `git clone`), depois extraia a pasta em um lugar fácil, como `Downloads`.
+
+### Passo 3: Abra o aplicativo
+
+- **No Windows:** dê um duplo clique em `iniciar_windows.bat`.
+- **No Linux, macOS ou pelo terminal:** dentro da pasta do projeto, execute:
+
+```bash
+node server.js
+```
+
+O endereço `http://localhost:3456` vai abrir no navegador.
+
+### Passo 4: Deixe o app checar (ou instalar) FFmpeg, whisper.cpp e o modelo
+
+Antes de pedir qualquer download, o sistema **verifica automaticamente** se você já tem o `FFmpeg`, o `whisper.cpp` e algum modelo `ggml-*.bin` no computador (na pasta do projeto, no `PATH`, em `Downloads`, `Desktop` ou `Documents`).
+
+Se faltar algum item:
+
+- **No Windows (jeito mais fácil):** vai aparecer uma janela visual explicando o que falta e pedindo sua autorização. Basta clicar em **Autorizar e baixar agora** e aguardar.
+- **No macOS, Linux ou se preferir fazer manualmente:**
+
+#### Como baixar o FFmpeg manualmente
+
+- **Windows:**
+  - Pelo terminal: `winget install Gyan.FFmpeg`
+  - Ou baixe em [gyan.dev/ffmpeg/builds](https://www.gyan.dev/ffmpeg/builds/) (`ffmpeg-release-essentials.zip`), extraia e copie `ffmpeg.exe` para `bin/ffmpeg/`.
+- **macOS:** `brew install ffmpeg`
+- **Linux (Ubuntu/Debian):** `sudo apt install ffmpeg`
+
+#### Como baixar o whisper.cpp e o modelo manualmente
+
+- **Binários do whisper.cpp:** baixe na página oficial de releases de [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp/releases) (versão CPU ou CUDA para placas NVIDIA).
+- **Modelos GGML:** baixe no repositório [ggerganov/whisper.cpp no Hugging Face](https://huggingface.co/ggerganov/whisper.cpp/tree/main).
+
+Depois organize dentro da pasta do projeto assim:
 
 ```text
-transcritor-whisper-publico/
+transcritor-whisper-local/
 ├── server.js
 ├── index.html
 ├── dicionario.txt
@@ -53,20 +95,11 @@ transcritor-whisper-publico/
     └── ggml-large-v3-turbo-q5_0.bin
 ```
 
-### 4. Inicie a interface
-
-- **No Windows:** dê um duplo clique em `iniciar_windows.bat`.
-- **No Linux, macOS ou terminal:** execute:
-
-```bash
-node server.js
-```
-
-Depois abra `http://localhost:3456` no navegador.
+Se você já guarda o Whisper ou os modelos em outra pasta (como `D:\` ou outro disco), basta informar esse caminho no campo **“Já tem o Whisper ou os modelos em outra pasta?”** dentro da janela de configuração.
 
 ### Variáveis de ambiente opcionais
 
-Se preferir apontar arquivos que já estão em outro lugar do computador, sem copiar para `bin/` ou `modelos/`:
+Se preferir configurar pelo terminal sem copiar arquivos:
 
 - `PORT`: porta do servidor (padrão `3456`).
 - `WHISPER_BIN`: caminho completo do executável `whisper-cli`.
@@ -75,7 +108,7 @@ Se preferir apontar arquivos que já estão em outro lugar do computador, sem co
 
 ## Estrutura do projeto
 
-- `server.js`: servidor HTTP local, conversão de áudio, execução do `whisper.cpp` e pós-correção fonética.
-- `index.html`: interface web em arquivo único com player sincronizado, modo interativo e modal de ajuda.
+- `server.js`: servidor HTTP local, detecção/instalação consentida do motor, conversão de áudio, execução do `whisper.cpp` e pós-correção fonética.
+- `index.html`: interface web em arquivo único com player sincronizado, modo interativo, ícones `?` e janelas de ajuda e configuração.
 - `dicionario.txt`: lista de termos e regras de substituição.
 - `iniciar_windows.bat`: atalho para abrir o servidor no Windows.

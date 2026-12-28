@@ -1,0 +1,5 @@
+# Dicionário personalizado
+# Um termo por linha para guiar o Whisper e corrigir a grafia.
+# Para substituições diretas, use: termo errado = termo correto
+# Exemplo:
+# Chat GPT = ChatGPT

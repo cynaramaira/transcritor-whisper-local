@@ -1,0 +1,1669 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Transcritor Whisper Local</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #0f172a;
+      --accent: #0f766e;
+      --accent-hover: #0d625b;
+      --accent-soft: #eef8f7;
+      --accent-border: #b6e0dc;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --text: #111827;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --ok: #0f7640;
+      --err: #b42318;
+      --err-soft: #fef3f2;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      background: var(--ink);
+      color: #fff;
+      padding: 15px 24px;
+      border-bottom: 3px solid var(--accent);
+    }
+
+    .topbar-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 700;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .brand-title {
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.72);
+      margin-top: 2px;
+    }
+
+    .status-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94a3b8;
+      display: inline-block;
+    }
+
+    .status-pill.ready .status-dot { background: #34d399; }
+    .status-pill.warn .status-dot { background: #fb7185; }
+
+    .layout {
+      max-width: 1220px;
+      margin: 24px auto;
+      padding: 0 20px 44px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(300px, 0.85fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card + .card { margin-top: 18px; }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    h2 {
+      margin: 0;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.015em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    .dropzone {
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 13px;
+      padding: 24px 18px;
+      text-align: center;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .dropzone.has-file {
+      border-style: solid;
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 18px;
+    }
+
+    .drop-title {
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 700;
+      font-size: 15.5px;
+      color: var(--ink);
+    }
+
+    .drop-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .drop-change {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      background: #fff;
+      border: 1px solid var(--accent-border);
+      padding: 6px 11px;
+      border-radius: 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin: 15px 0 6px;
+      color: var(--ink);
+    }
+
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 13.5px;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="text"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 10px 15px;
+      font-family: "Inter", sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      flex: 1;
+      min-width: 180px;
+      padding: 12px 18px;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    .btn-ink {
+      background: var(--ink);
+      color: #fff;
+    }
+    .btn-ink:hover:not(:disabled) { background: #1e293b; }
+
+    .btn-ghost {
+      background: #fff;
+      color: var(--ink);
+      border-color: var(--border);
+      font-weight: 600;
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    .btn-danger {
+      background: var(--err-soft);
+      color: var(--err);
+      border-color: #fecdca;
+    }
+
+    .mode-select {
+      width: auto;
+      min-width: 158px;
+      padding: 11px 12px;
+      font-weight: 600;
+      color: var(--ink);
+      background: #f8fafc;
+    }
+
+    .progress-box {
+      margin-top: 16px;
+      padding: 13px 14px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      display: none;
+    }
+
+    .progress-box.show { display: block; }
+
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+
+    .bar {
+      width: 100%;
+      height: 7px;
+      background: #d3e9e7;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--ink), var(--accent));
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 3px;
+      border-radius: 10px;
+      gap: 2px;
+    }
+
+    .tab {
+      border: none;
+      background: transparent;
+      padding: 6px 13px;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .tab.active {
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .interactive-wrap { display: none; }
+    .interactive-wrap.show { display: block; }
+
+    .player-shell {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    .player-shell.show { display: block; }
+
+    .mini-player {
+      width: 100%;
+      height: 36px;
+      outline: none;
+      display: block;
+    }
+
+    .sentences-box {
+      min-height: 290px;
+      max-height: 520px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 30px 18px 20px;
+      background: #fff;
+      font-size: 15.5px;
+      line-height: 1.82;
+    }
+
+    .sentences-empty {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .sent {
+      position: relative;
+      display: block;
+      padding: 7px 12px;
+      margin: 0 0 8px;
+      border-radius: 9px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      color: #1e293b;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .sent:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+
+    .sent.selected {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+    }
+
+    .sent.playing {
+      background: #e2e8f0;
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .sent::before {
+      content: attr(data-time);
+      position: absolute;
+      left: 12px;
+      top: -21px;
+      background: var(--ink);
+      color: #fff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(3px);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+      z-index: 5;
+      white-space: nowrap;
+    }
+
+    .sent:hover::before {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .sent.selected::before { opacity: 0; }
+
+    .sent-popover {
+      position: absolute;
+      left: 12px;
+      top: -30px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--ink);
+      color: #fff;
+      padding: 3px 4px 3px 9px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.22);
+      z-index: 12;
+      white-space: nowrap;
+    }
+
+    .sent-popover .time-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: 0.02em;
+    }
+
+    .sent-popover button {
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-family: "Inter", sans-serif;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .sent-popover button:hover { background: var(--accent-hover); }
+
+    textarea.result-area {
+      min-height: 310px;
+      font-size: 14.5px;
+      line-height: 1.72;
+      resize: vertical;
+    }
+
+    textarea.result-area.srt {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+
+    textarea.dict-area {
+      min-height: 370px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.8px;
+      line-height: 1.6;
+      resize: vertical;
+    }
+
+    .meta-line {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: none;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .meta-line.show { display: flex; }
+
+    .meta-chip {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .aside-card {
+      position: sticky;
+      top: 18px;
+      border-top: 3px solid var(--ink);
+    }
+
+    .hint-box {
+      font-size: 12px;
+      color: var(--muted);
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 12px;
+      line-height: 1.55;
+    }
+
+    .hint-box strong { color: var(--ink); }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      background: #e2e8f0;
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--ink);
+    }
+
+    body.focus-mode .topbar,
+    body.focus-mode .input-card,
+    body.focus-mode .aside-card {
+      display: none;
+    }
+
+    body.focus-mode .layout {
+      max-width: 900px;
+      grid-template-columns: 1fr;
+      margin-top: 16px;
+    }
+
+    body.focus-mode .sentences-box {
+      max-height: calc(100vh - 230px);
+      font-size: 16.5px;
+      padding: 34px 26px 28px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .help-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .help-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 80;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 560px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: #fff;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+      padding: 22px 24px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .modal-head h3 {
+      margin: 0;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 18px;
+      color: var(--ink);
+    }
+
+    .modal-close {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--ink);
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .help-steps {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13.8px;
+      line-height: 1.65;
+      color: #1e293b;
+    }
+
+    .help-steps li + li {
+      margin-top: 10px;
+    }
+
+    .help-note {
+      margin-top: 16px;
+      padding: 11px 13px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-radius: 10px;
+      font-size: 12.8px;
+      color: #134e4a;
+      line-height: 1.55;
+    }
+
+    /* Ícone ? com tooltip ao passar o mouse */
+    .qtip {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      color: var(--ink);
+      font-family: "Inter", sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: help;
+      vertical-align: middle;
+      margin-left: 4px;
+      flex-shrink: 0;
+      outline: none;
+    }
+
+    .qtip:hover,
+    .qtip:focus {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .qtip-box {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 8px);
+      transform: translateX(-50%) translateY(4px);
+      width: 240px;
+      max-width: 72vw;
+      background: var(--ink);
+      color: #fff;
+      font-family: "Inter", sans-serif;
+      font-size: 11.8px;
+      font-weight: 500;
+      line-height: 1.45;
+      padding: 9px 11px;
+      border-radius: 9px;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.14s ease, transform 0.14s ease;
+      z-index: 120;
+      text-align: left;
+      white-space: normal;
+    }
+
+    .qtip:hover .qtip-box,
+    .qtip:focus .qtip-box {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .qtip.align-left .qtip-box {
+      left: 0;
+      transform: translateY(4px);
+    }
+
+    .qtip.align-left:hover .qtip-box,
+    .qtip.align-left:focus .qtip-box {
+      transform: translateY(0);
+    }
+
+    .setup-once {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #134e4a;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .setup-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin: 14px 0;
+    }
+
+    .setup-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f8fafc;
+      font-size: 13px;
+    }
+
+    .setup-item.ok {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+
+    .setup-item input[type="checkbox"] {
+      margin-top: 3px;
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .setup-item-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .setup-item-title {
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .setup-manual {
+      margin-top: 16px;
+      padding: 12px 14px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 11px;
+      font-size: 12.5px;
+      color: #334155;
+      line-height: 1.55;
+    }
+
+    .setup-manual a {
+      color: var(--accent);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .setup-manual a:hover {
+      text-decoration: underline;
+    }
+
+    .setup-progress {
+      margin-top: 14px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      display: none;
+      font-size: 12.8px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .setup-progress.show {
+      display: block;
+    }
+
+    .status-pill.clickable {
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--ink);
+      color: #fff;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 60;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.ok { background: var(--ok); }
+    .toast.err { background: var(--err); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark">W</span>
+        <div class="brand-text">
+          <span class="brand-title">Transcritor Whisper Local</span>
+          <span class="brand-sub">Transcrição offline • dicionário fonético editável</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="helpBtn" class="help-btn" type="button">Como usar</button>
+        <div id="enginePill" class="status-pill">
+          <span class="status-dot"></span>
+          <span id="enginePillText">Verificando motor...</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section>
+      <div class="card input-card">
+        <div class="card-head">
+          <h2>
+            <span class="step-badge">1</span>Áudio ou vídeo
+            <span class="qtip" tabindex="0">?<span class="qtip-box">Escolha uma gravação de áudio ou vídeo no seu computador. O arquivo não sai do seu PC: ele é convertido localmente pelo FFmpeg para 16 kHz mono e enviado ao Whisper.</span></span>
+          </h2>
+          <span id="fileInfo" class="muted"></span>
+        </div>
+
+        <input id="fileInput" type="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.mp4,.mkv,.mov,.ogg,.webm,.aac,.flac" hidden />
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Selecionar ou arrastar arquivo de áudio ou vídeo">
+          <div>
+            <div id="dropTitle" class="drop-title">Arraste a gravação aqui</div>
+            <div id="dropSub" class="drop-sub">ou clique para escolher (.mp3, .wav, .m4a, .mp4, .mkv, .mov, .ogg)</div>
+          </div>
+          <span id="dropChange" class="drop-change" style="display:none;">Trocar</span>
+        </div>
+
+        <label class="field-label" for="contextInput">
+          Nomes ou assunto desta gravação (opcional)
+          <span class="qtip align-left" tabindex="0">?<span class="qtip-box">Escreva nomes próprios, siglas ou palavras difíceis que aparecem no áudio (ex.: nomes de pessoas, empresas ou termos técnicos). Isso ajuda o Whisper a acertar a grafia de primeira.</span></span>
+        </label>
+        <input id="contextInput" type="text" placeholder="Ex.: nomes próprios, siglas ou termos técnicos da conversa" />
+
+        <div class="row">
+          <button id="transcribeBtn" class="btn btn-primary" disabled>Transcrever agora</button>
+          <select id="modeSelect" class="mode-select" title="Modo de processamento">
+            <option value="auto">Auto (GPU se houver)</option>
+            <option value="cpu">Somente CPU</option>
+          </select>
+          <span class="qtip" tabindex="0">?<span class="qtip-box">Auto usa placa de vídeo (CUDA ou Vulkan) quando disponível para transcrever bem mais rápido, e cai para CPU automaticamente se precisar.</span></span>
+          <button id="cancelBtn" class="btn btn-danger" style="display:none;">Cancelar</button>
+        </div>
+
+        <div id="progressBox" class="progress-box">
+          <div class="progress-head">
+            <span id="progressText">Preparando...</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="bar"><div id="barFill" class="bar-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>
+            <span class="step-badge">2</span>Leitura e saída
+            <span class="qtip" tabindex="0">?<span class="qtip-box">No modo Interativo, passe o mouse em cima de uma frase para ver a minutagem e clique para abrir o botão Escutar. Você também pode alternar para Texto corrido ou SRT com tempos.</span></span>
+          </h2>
+          <div class="tabs">
+            <button id="tabInteractive" class="tab active" type="button">Interativo</button>
+            <button id="tabText" class="tab" type="button">Texto</button>
+            <button id="tabSrt" class="tab" type="button">SRT</button>
+          </div>
+        </div>
+
+        <div id="interactiveWrap" class="interactive-wrap show">
+          <div id="playerShell" class="player-shell">
+            <audio id="audioPlayer" class="mini-player" controls preload="metadata"></audio>
+          </div>
+          <div id="sentencesBox" class="sentences-box">
+            <div class="sentences-empty">A transcrição frase a frase aparece aqui. Passe o mouse sobre uma frase para ver a minutagem e clique para abrir o botão Escutar.</div>
+          </div>
+        </div>
+
+        <textarea id="resultArea" class="result-area" style="display:none;" placeholder="A transcrição vai aparecer aqui assim que terminar." spellcheck="true"></textarea>
+
+        <div class="row">
+          <button id="copyBtn" class="btn btn-ink" disabled>Copiar</button>
+          <button id="focusBtn" class="btn btn-ghost" disabled>Tela cheia</button>
+          <button id="downloadTxtBtn" class="btn btn-ghost" disabled>Baixar .txt</button>
+          <button id="downloadSrtBtn" class="btn btn-ghost" disabled>Baixar .srt</button>
+          <button id="reapplyBtn" class="btn btn-ghost" disabled title="Aplica o dicionário atual sem rodar o Whisper de novo">Reaplicar dicionário</button>
+        </div>
+
+        <div id="resultMeta" class="meta-line"></div>
+      </div>
+    </section>
+
+    <aside class="card aside-card">
+      <div class="card-head">
+        <h2>
+          Dicionário
+          <span class="qtip" tabindex="0">?<span class="qtip-box">Coloque um termo correto por linha para guiar o Whisper e corrigir nomes foneticamente. Para trocas exatas, escreva: errado = certo. Depois de salvar, clique em Reaplicar dicionário para atualizar o texto na hora.</span></span>
+        </h2>
+        <span id="dictCount" class="muted">0 termos</span>
+      </div>
+      <div class="muted" style="margin-bottom:9px;">
+        Um termo por linha. Troca direta: <code>errado = certo</code>
+      </div>
+
+      <textarea id="dictArea" class="dict-area" spellcheck="false" placeholder="Nome Próprio&#10;Sigla&#10;termo errado = termo certo"></textarea>
+
+      <div class="row">
+        <button id="saveDictBtn" class="btn btn-ink" style="flex:1;">Salvar dicionário</button>
+      </div>
+
+      <div class="hint-box">
+        <strong>Atalho de revisão:</strong> viu um nome errado no texto? Edite aqui, salve e clique em <strong>Reaplicar dicionário</strong> para corrigir na hora sem transcrever de novo.
+      </div>
+      <div id="engineDetails" class="hint-box" style="margin-top:10px;">Carregando detalhes do motor...</div>
+    </aside>
+  </main>
+
+  <div id="setupModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="setupTitle">Preparar o motor offline</h3>
+        <button id="setupCloseBtn" class="modal-close" type="button" aria-label="Fechar">&times;</button>
+      </div>
+      <span class="setup-once">Configuração feita apenas uma vez</span>
+      <p class="muted" style="margin:0; font-size:13.2px; color:#334155;">
+        Para transcrever offline neste computador, faltam alguns arquivos gratuitos. Você autoriza o app a baixar e configurar os itens marcados abaixo?
+      </p>
+
+      <div class="setup-list">
+        <label id="itemFfmpeg" class="setup-item">
+          <input id="chkFfmpeg" type="checkbox" checked />
+          <div class="setup-item-body">
+            <div class="setup-item-title">
+              FFmpeg portátil
+              <span class="qtip" tabindex="0">?<span class="qtip-box">O que é: ferramenta gratuita que lê qualquer áudio ou vídeo e converte para 16 kHz mono. Manual: baixe de gyan.dev e coloque ffmpeg.exe em bin/ffmpeg/.</span></span>
+            </div>
+            <div id="statusFfmpeg" class="muted">Verificando...</div>
+          </div>
+        </label>
+
+        <label id="itemWhisper" class="setup-item">
+          <input id="chkWhisper" type="checkbox" checked />
+          <div class="setup-item-body">
+            <div class="setup-item-title">
+              Motor whisper.cpp (CPU / CUDA)
+              <span class="qtip" tabindex="0">?<span class="qtip-box">O que é: o executável local que faz a transcrição sem enviar nada para a nuvem. Se houver GPU NVIDIA, baixa também o suporte CUDA. Manual: baixe em github.com/ggml-org/whisper.cpp/releases e extraia em bin/whisper-cpu/.</span></span>
+            </div>
+            <div id="statusWhisper" class="muted">Verificando...</div>
+          </div>
+        </label>
+
+        <label id="itemModel" class="setup-item">
+          <input id="chkModel" type="checkbox" checked />
+          <div class="setup-item-body">
+            <div class="setup-item-title">
+              Modelo de voz PT-BR
+              <span class="qtip" tabindex="0">?<span class="qtip-box">O que é: o "cérebro" de reconhecimento de fala que fica salvo no seu PC. Large-v3-Turbo (~547 MB) é mais preciso; Small (~190 MB) é mais leve para CPU. Manual: salve o arquivo .bin dentro de modelos/.</span></span>
+            </div>
+            <div id="statusModel" class="muted" style="margin-bottom:6px;">Verificando...</div>
+            <select id="setupModelSelect" style="padding:7px 10px; font-size:12.5px;">
+              <option value="large-v3-turbo-q5_0">Large-v3-Turbo Q5 (~547 MB, recomendado)</option>
+              <option value="small-q5_1">Small Q5 (~190 MB, mais leve para CPU)</option>
+            </select>
+          </div>
+        </label>
+      </div>
+
+      <div id="setupProgress" class="setup-progress">
+        <div style="display:flex; justify-content:space-between; gap:8px; margin-bottom:6px;">
+          <span id="setupProgressText">Aguardando...</span>
+          <span id="setupProgressPct">0%</span>
+        </div>
+        <div class="bar"><div id="setupBarFill" class="bar-fill"></div></div>
+      </div>
+
+      <div class="row" style="margin-top:16px;">
+        <button id="setupInstallBtn" class="btn btn-primary" type="button">Autorizar e baixar agora</button>
+        <button id="setupSkipBtn" class="btn btn-ghost" type="button">Agora não</button>
+      </div>
+
+      <div class="setup-manual">
+        <strong>Já tem o Whisper ou os modelos em outra pasta?</strong>
+        <div style="display:flex; gap:8px; margin:8px 0 12px;">
+          <input id="customDirInput" type="text" placeholder="Ex.: D:\Ferramentas\whisper" style="padding:7px 10px; font-size:12.5px;" />
+          <button id="customDirBtn" class="btn btn-ghost" type="button" style="padding:7px 12px; font-size:12.5px;">Usar pasta</button>
+        </div>
+        <strong>Prefere baixar manualmente?</strong> Você não precisa autorizar o download automático.<br>
+        Baixe os arquivos oficiais em
+        <a href="https://www.gyan.dev/ffmpeg/builds/" target="_blank" rel="noopener">FFmpeg</a>,
+        <a href="https://github.com/ggml-org/whisper.cpp/releases" target="_blank" rel="noopener">whisper.cpp</a> e
+        <a href="https://huggingface.co/ggerganov/whisper.cpp/tree/main" target="_blank" rel="noopener">modelos no Hugging Face</a>,
+        depois coloque os executáveis em <code>bin/</code> e o arquivo <code>ggml-*.bin</code> em <code>modelos/</code> e recarregue esta página.
+      </div>
+    </div>
+  </div>
+
+  <div id="helpModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="helpTitle">Como usar o Transcritor Local</h3>
+        <button id="helpCloseBtn" class="modal-close" type="button" aria-label="Fechar">&times;</button>
+      </div>
+      <ol class="help-steps">
+        <li><strong>Escolha o arquivo:</strong> arraste um áudio ou vídeo para a área pontilhada (ou clique para selecionar no computador).</li>
+        <li><strong>Ajuste o contexto (opcional):</strong> escreva nomes próprios, siglas ou o assunto da gravação para ajudar o Whisper a acertar de primeira.</li>
+        <li><strong>Transcreva:</strong> clique em <strong>Transcrever agora</strong>. Se houver placa de vídeo compatível (CUDA ou Vulkan), ela será usada automaticamente; caso contrário, o app usa a CPU.</li>
+        <li><strong>Ouça frase por frase:</strong> na aba <strong>Interativo</strong>, passe o mouse sobre qualquer frase para ver a minutagem acima dela. Clique na frase para abrir o botão <strong>Escutar</strong> e ouvir exatamente daquele ponto.</li>
+        <li><strong>Corrija nomes sem reprocessar:</strong> adicione termos no painel <strong>Dicionário</strong> (um por linha ou <code>errado = certo</code>), clique em <strong>Salvar dicionário</strong> e depois em <strong>Reaplicar dicionário</strong>.</li>
+        <li><strong>Exporte:</strong> use <strong>Copiar</strong>, <strong>Tela cheia</strong>, <strong>Baixar .txt</strong> ou <strong>Baixar .srt</strong>.</li>
+      </ol>
+      <div class="help-note">
+        <strong>100% local e privado:</strong> nenhum áudio é enviado para servidores externos. Todo o processamento acontece no seu computador com <code>whisper.cpp</code> e <code>FFmpeg</code>.
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const els = {
+      enginePill: document.getElementById('enginePill'),
+      enginePillText: document.getElementById('enginePillText'),
+      engineDetails: document.getElementById('engineDetails'),
+      dropzone: document.getElementById('dropzone'),
+      dropTitle: document.getElementById('dropTitle'),
+      dropSub: document.getElementById('dropSub'),
+      dropChange: document.getElementById('dropChange'),
+      fileInput: document.getElementById('fileInput'),
+      fileInfo: document.getElementById('fileInfo'),
+      contextInput: document.getElementById('contextInput'),
+      transcribeBtn: document.getElementById('transcribeBtn'),
+      modeSelect: document.getElementById('modeSelect'),
+      cancelBtn: document.getElementById('cancelBtn'),
+      progressBox: document.getElementById('progressBox'),
+      progressText: document.getElementById('progressText'),
+      progressPct: document.getElementById('progressPct'),
+      barFill: document.getElementById('barFill'),
+      tabInteractive: document.getElementById('tabInteractive'),
+      tabText: document.getElementById('tabText'),
+      tabSrt: document.getElementById('tabSrt'),
+      interactiveWrap: document.getElementById('interactiveWrap'),
+      playerShell: document.getElementById('playerShell'),
+      audioPlayer: document.getElementById('audioPlayer'),
+      sentencesBox: document.getElementById('sentencesBox'),
+      resultArea: document.getElementById('resultArea'),
+      copyBtn: document.getElementById('copyBtn'),
+      focusBtn: document.getElementById('focusBtn'),
+      downloadTxtBtn: document.getElementById('downloadTxtBtn'),
+      downloadSrtBtn: document.getElementById('downloadSrtBtn'),
+      reapplyBtn: document.getElementById('reapplyBtn'),
+      resultMeta: document.getElementById('resultMeta'),
+      dictArea: document.getElementById('dictArea'),
+      dictCount: document.getElementById('dictCount'),
+      saveDictBtn: document.getElementById('saveDictBtn'),
+      helpBtn: document.getElementById('helpBtn'),
+      helpModal: document.getElementById('helpModal'),
+      helpCloseBtn: document.getElementById('helpCloseBtn'),
+      setupModal: document.getElementById('setupModal'),
+      setupCloseBtn: document.getElementById('setupCloseBtn'),
+      setupSkipBtn: document.getElementById('setupSkipBtn'),
+      setupInstallBtn: document.getElementById('setupInstallBtn'),
+      customDirInput: document.getElementById('customDirInput'),
+      customDirBtn: document.getElementById('customDirBtn'),
+      chkFfmpeg: document.getElementById('chkFfmpeg'),
+      chkWhisper: document.getElementById('chkWhisper'),
+      chkModel: document.getElementById('chkModel'),
+      itemFfmpeg: document.getElementById('itemFfmpeg'),
+      itemWhisper: document.getElementById('itemWhisper'),
+      itemModel: document.getElementById('itemModel'),
+      statusFfmpeg: document.getElementById('statusFfmpeg'),
+      statusWhisper: document.getElementById('statusWhisper'),
+      statusModel: document.getElementById('statusModel'),
+      setupModelSelect: document.getElementById('setupModelSelect'),
+      setupProgress: document.getElementById('setupProgress'),
+      setupProgressText: document.getElementById('setupProgressText'),
+      setupProgressPct: document.getElementById('setupProgressPct'),
+      setupBarFill: document.getElementById('setupBarFill'),
+      toast: document.getElementById('toast'),
+    };
+
+    let selectedFile = null;
+    let audioObjectUrl = null;
+    let activeTab = 'interactive';
+    let selectedSentenceIdx = -1;
+    let currentData = { text: '', srt: '', sentences: [], filename: 'transcricao', wordCount: 0, correctionsCount: 0, durationSec: 0, engineLabel: '' };
+    let isBusy = false;
+    let toastTimer = null;
+
+    function showToast(msg, type = '') {
+      els.toast.textContent = msg;
+      els.toast.className = `toast show ${type}`.trim();
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { els.toast.className = 'toast'; }, 2800);
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes) return '';
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    function formatClock(ms) {
+      const totalSec = Math.max(0, Math.floor((ms || 0) / 1000));
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+      return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+    }
+
+    function renderSentences() {
+      const list = Array.isArray(currentData.sentences) ? currentData.sentences : [];
+      if (list.length === 0) {
+        els.sentencesBox.innerHTML = '<div class="sentences-empty">A transcrição frase a frase aparece aqui. Passe o mouse sobre uma frase para ver a minutagem e clique para abrir o botão Escutar.</div>';
+        return;
+      }
+      els.sentencesBox.innerHTML = '';
+      list.forEach((sent, idx) => {
+        const el = document.createElement('div');
+        el.className = 'sent' + (idx === selectedSentenceIdx ? ' selected' : '');
+        el.dataset.idx = String(idx);
+        el.dataset.time = formatClock(sent.startMs);
+        el.textContent = sent.text;
+
+        if (idx === selectedSentenceIdx) {
+          const pop = document.createElement('div');
+          pop.className = 'sent-popover';
+          const tag = document.createElement('span');
+          tag.className = 'time-tag';
+          tag.textContent = formatClock(sent.startMs);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = 'Escutar';
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            playFromMs(sent.startMs);
+          });
+          pop.appendChild(tag);
+          pop.appendChild(btn);
+          el.appendChild(pop);
+        }
+
+        el.addEventListener('click', () => {
+          selectedSentenceIdx = selectedSentenceIdx === idx ? -1 : idx;
+          renderSentences();
+        });
+
+        els.sentencesBox.appendChild(el);
+      });
+    }
+
+    function playFromMs(ms) {
+      if (!els.audioPlayer.src) {
+        showToast('Selecione o arquivo de áudio ou vídeo para escutar.', 'err');
+        return;
+      }
+      els.playerShell.classList.add('show');
+      els.audioPlayer.currentTime = Math.max(0, ms / 1000);
+      els.audioPlayer.play().catch(() => {});
+    }
+
+    function updateResultView() {
+      const hasContent = Boolean(currentData.text || currentData.srt);
+      els.interactiveWrap.classList.toggle('show', activeTab === 'interactive');
+      els.resultArea.style.display = activeTab === 'interactive' ? 'none' : 'block';
+      els.resultArea.classList.toggle('srt', activeTab === 'srt');
+      els.resultArea.value = activeTab === 'srt' ? currentData.srt : currentData.text;
+      els.tabInteractive.classList.toggle('active', activeTab === 'interactive');
+      els.tabText.classList.toggle('active', activeTab === 'text');
+      els.tabSrt.classList.toggle('active', activeTab === 'srt');
+      els.copyBtn.disabled = !hasContent;
+      els.focusBtn.disabled = !hasContent;
+      els.downloadTxtBtn.disabled = !currentData.text;
+      els.downloadSrtBtn.disabled = !currentData.srt;
+      els.reapplyBtn.disabled = !hasContent || isBusy;
+
+      if (activeTab === 'interactive') {
+        renderSentences();
+      }
+
+      if (hasContent) {
+        const chips = [];
+        if (currentData.wordCount) chips.push(`${currentData.wordCount} palavras`);
+        if (currentData.correctionsCount) chips.push(`${currentData.correctionsCount} ajustes do dicionário`);
+        if (currentData.durationSec) chips.push(`${currentData.durationSec}s`);
+        if (currentData.engineLabel) chips.push(currentData.engineLabel);
+        els.resultMeta.innerHTML = chips.map((c) => `<span class="meta-chip">${c}</span>`).join('');
+        els.resultMeta.classList.add('show');
+      } else {
+        els.resultMeta.innerHTML = '';
+        els.resultMeta.classList.remove('show');
+      }
+    }
+
+    function setFile(file) {
+      if (!file) return;
+      selectedFile = file;
+      if (audioObjectUrl) URL.revokeObjectURL(audioObjectUrl);
+      audioObjectUrl = URL.createObjectURL(file);
+      els.audioPlayer.src = audioObjectUrl;
+      els.playerShell.classList.add('show');
+      els.dropzone.classList.add('has-file');
+      els.dropTitle.textContent = file.name;
+      els.dropSub.textContent = `${formatBytes(file.size)} • pronta para transcrever`;
+      els.dropChange.style.display = 'inline-block';
+      els.fileInfo.textContent = formatBytes(file.size);
+      els.transcribeBtn.disabled = isBusy;
+    }
+
+    function setBusy(busy) {
+      isBusy = busy;
+      els.transcribeBtn.disabled = busy || !selectedFile;
+      els.cancelBtn.style.display = busy ? 'inline-flex' : 'none';
+      els.reapplyBtn.disabled = busy || !currentData.text;
+    }
+
+    function setProgress(pct, text) {
+      els.progressBox.classList.add('show');
+      const clamped = Math.max(0, Math.min(100, Math.round(pct || 0)));
+      els.barFill.style.width = `${clamped}%`;
+      els.progressPct.textContent = `${clamped}%`;
+      if (text) els.progressText.textContent = text;
+    }
+
+    let setupDismissed = false;
+
+    function syncSetupChecklist(eng) {
+      const hasFfmpeg = Boolean(eng.ffmpegBin);
+      const hasWhisper = Boolean(eng.cudaBin || eng.vulkanBin || eng.cpuBin || eng.pathWhisper);
+      const hasModel = Boolean(eng.activeModel);
+
+      els.itemFfmpeg.classList.toggle('ok', hasFfmpeg);
+      els.chkFfmpeg.checked = !hasFfmpeg;
+      els.chkFfmpeg.disabled = hasFfmpeg;
+      els.statusFfmpeg.textContent = hasFfmpeg ? 'Já instalado neste computador.' : 'Faltando (será salvo em bin/ffmpeg/).';
+
+      els.itemWhisper.classList.toggle('ok', hasWhisper);
+      els.chkWhisper.checked = !hasWhisper;
+      els.chkWhisper.disabled = hasWhisper;
+      els.statusWhisper.textContent = hasWhisper ? 'Já instalado neste computador.' : 'Faltando (será salvo em bin/whisper-cpu/).';
+
+      els.itemModel.classList.toggle('ok', hasModel);
+      els.chkModel.checked = !hasModel;
+      els.chkModel.disabled = hasModel;
+      els.setupModelSelect.disabled = hasModel;
+      els.statusModel.textContent = hasModel ? `Encontrado: ${eng.activeModel.filename}` : 'Faltando (será salvo em modelos/).';
+
+      const allReady = hasFfmpeg && hasWhisper && hasModel;
+      els.setupInstallBtn.disabled = allReady;
+      return allReady;
+    }
+
+    async function runSetupInstall() {
+      const wantFfmpeg = els.chkFfmpeg.checked && !els.chkFfmpeg.disabled;
+      const wantWhisper = els.chkWhisper.checked && !els.chkWhisper.disabled;
+      const wantModel = els.chkModel.checked && !els.chkModel.disabled;
+      if (!wantFfmpeg && !wantWhisper && !wantModel) {
+        els.setupModal.classList.remove('show');
+        return;
+      }
+
+      els.setupInstallBtn.disabled = true;
+      els.setupSkipBtn.disabled = true;
+      els.setupProgress.classList.add('show');
+      els.setupProgressText.textContent = 'Permissão recebida. Preparando downloads...';
+      els.setupProgressPct.textContent = '2%';
+      els.setupBarFill.style.width = '2%';
+
+      try {
+        const res = await fetch('/api/setup/instalar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            confirmed: true,
+            wantFfmpeg,
+            wantWhisper,
+            wantModel,
+            modelId: els.setupModelSelect.value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || 'Não foi possível concluir a instalação.');
+        }
+        showToast('Motor pronto para uso offline!', 'ok');
+        await loadStatus();
+        setTimeout(() => els.setupModal.classList.remove('show'), 700);
+      } catch (err) {
+        els.setupProgressText.textContent = err.message || 'Erro durante o download.';
+        showToast(err.message || 'Erro na configuração.', 'err');
+      } finally {
+        els.setupInstallBtn.disabled = false;
+        els.setupSkipBtn.disabled = false;
+      }
+    }
+
+    async function loadStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        const eng = data.engine;
+        const allReady = syncSetupChecklist(eng);
+        if (eng.ready) {
+          const hw = eng.cudaBin ? 'GPU CUDA' : eng.vulkanBin ? 'GPU Vulkan' : 'CPU';
+          els.enginePillText.textContent = `Motor pronto • ${hw}`;
+          els.enginePill.className = 'status-pill ready clickable';
+        } else {
+          els.enginePillText.textContent = 'Configurar motor offline';
+          els.enginePill.className = 'status-pill warn clickable';
+          if (!setupDismissed && !allReady) {
+            els.setupModal.classList.add('show');
+          }
+        }
+        const modelName = eng.activeModel ? `${eng.activeModel.filename} (${eng.activeModel.sizeMB} MB)` : 'Nenhum';
+        els.engineDetails.innerHTML =
+          `<strong>Whisper:</strong> ${eng.cudaBin ? 'CUDA + CPU' : eng.vulkanBin ? 'Vulkan + CPU' : eng.cpuBin || eng.pathWhisper ? 'CPU' : 'Ausente'}<br>` +
+          `<strong>Modelo:</strong> ${modelName}<br>` +
+          `<strong>FFmpeg:</strong> ${eng.ffmpegBin ? 'Detectado' : 'Não encontrado'}`;
+      } catch {
+        els.enginePillText.textContent = 'Servidor offline';
+        els.enginePill.className = 'status-pill warn';
+      }
+    }
+
+    async function loadDictionary() {
+      const res = await fetch('/api/dicionario');
+      const data = await res.json();
+      if (data.ok) {
+        els.dictArea.value = data.raw;
+        els.dictCount.textContent = `${data.count} termos`;
+      }
+    }
+
+    async function saveDictionary() {
+      const res = await fetch('/api/dicionario', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ raw: els.dictArea.value }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        els.dictCount.textContent = `${data.count} termos`;
+        showToast('Dicionário salvo!', 'ok');
+      } else {
+        showToast(data.error || 'Erro ao salvar dicionário.', 'err');
+      }
+    }
+
+    async function reapplyDictionary() {
+      if (!currentData.text) return;
+      const res = await fetch('/api/reaplicar-dicionario', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ raw: els.dictArea.value, context: els.contextInput.value }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        currentData = { ...currentData, ...data };
+        selectedSentenceIdx = -1;
+        updateResultView();
+        showToast(`Dicionário reaplicado (${data.correctionsCount} ajustes)!`, 'ok');
+      } else {
+        showToast(data.error || 'Erro ao reaplicar.', 'err');
+      }
+    }
+
+    async function startTranscription() {
+      if (!selectedFile || isBusy) return;
+      setBusy(true);
+      setProgress(2, 'Enviando arquivo...');
+
+      try {
+        const q = new URLSearchParams({
+          filename: selectedFile.name,
+          context: els.contextInput.value.trim(),
+          mode: els.modeSelect.value,
+        });
+        const res = await fetch(`/api/transcrever?${q.toString()}`, {
+          method: 'POST',
+          body: selectedFile,
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || 'Falha na transcrição.');
+        }
+        currentData = data;
+        selectedSentenceIdx = -1;
+        activeTab = 'interactive';
+        updateResultView();
+        setProgress(100, `Concluído em ${data.durationSec}s (${data.engineLabel})`);
+        showToast('Transcrição pronta!', 'ok');
+      } catch (err) {
+        showToast(err.message || 'Erro ao transcrever.', 'err');
+        els.progressText.textContent = err.message || 'Cancelado ou falhou.';
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function baseName(name) {
+      return String(name || 'transcricao').replace(/\.[^.]+$/, '');
+    }
+
+    els.dropzone.addEventListener('click', () => els.fileInput.click());
+    els.dropzone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        els.fileInput.click();
+      }
+    });
+    els.fileInput.addEventListener('change', (e) => setFile(e.target.files[0]));
+    ['dragenter', 'dragover'].forEach((evt) => {
+      els.dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        els.dropzone.classList.add('dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach((evt) => {
+      els.dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        els.dropzone.classList.remove('dragover');
+      });
+    });
+    els.dropzone.addEventListener('drop', (e) => {
+      const file = e.dataTransfer?.files?.[0];
+      if (file) setFile(file);
+    });
+
+    els.transcribeBtn.addEventListener('click', startTranscription);
+    els.cancelBtn.addEventListener('click', () => fetch('/api/cancelar', { method: 'POST' }));
+    els.saveDictBtn.addEventListener('click', saveDictionary);
+    els.reapplyBtn.addEventListener('click', reapplyDictionary);
+
+    const openHelp = () => els.helpModal.classList.add('show');
+    const closeHelp = () => els.helpModal.classList.remove('show');
+    const closeSetup = () => { setupDismissed = true; els.setupModal.classList.remove('show'); };
+    els.helpBtn.addEventListener('click', openHelp);
+    els.helpCloseBtn.addEventListener('click', closeHelp);
+    els.helpModal.addEventListener('click', (e) => {
+      if (e.target === els.helpModal) closeHelp();
+    });
+    els.enginePill.addEventListener('click', () => els.setupModal.classList.add('show'));
+    els.setupCloseBtn.addEventListener('click', closeSetup);
+    els.setupSkipBtn.addEventListener('click', closeSetup);
+    els.setupInstallBtn.addEventListener('click', runSetupInstall);
+    els.customDirBtn.addEventListener('click', async () => {
+      const dir = els.customDirInput.value.trim();
+      if (!dir) return;
+      const res = await fetch('/api/setup/pasta', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dir }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        showToast('Pasta verificada!', 'ok');
+        await loadStatus();
+        if (data.engine?.ready) els.setupModal.classList.remove('show');
+      } else {
+        showToast(data.error || 'Pasta não encontrada.', 'err');
+      }
+    });
+    els.setupModal.addEventListener('click', (e) => {
+      if (e.target === els.setupModal) closeSetup();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeHelp();
+        closeSetup();
+      }
+    });
+
+    els.tabInteractive.addEventListener('click', () => { activeTab = 'interactive'; updateResultView(); });
+    els.tabText.addEventListener('click', () => { activeTab = 'text'; updateResultView(); });
+    els.tabSrt.addEventListener('click', () => { activeTab = 'srt'; updateResultView(); });
+
+    els.focusBtn.addEventListener('click', () => {
+      const on = document.body.classList.toggle('focus-mode');
+      els.focusBtn.textContent = on ? 'Voltar ao painel' : 'Tela cheia';
+    });
+
+    els.audioPlayer.addEventListener('timeupdate', () => {
+      if (activeTab !== 'interactive') return;
+      const ms = els.audioPlayer.currentTime * 1000;
+      const nodes = els.sentencesBox.querySelectorAll('.sent');
+      const list = Array.isArray(currentData.sentences) ? currentData.sentences : [];
+      list.forEach((s, idx) => {
+        if (nodes[idx]) nodes[idx].classList.toggle('playing', ms >= s.startMs && ms <= s.endMs);
+      });
+    });
+
+    els.copyBtn.addEventListener('click', async () => {
+      const content = activeTab === 'srt' ? currentData.srt : currentData.text;
+      if (!content) return;
+      await navigator.clipboard.writeText(content);
+      showToast(activeTab === 'srt' ? 'SRT copiado!' : 'Texto copiado!', 'ok');
+    });
+
+    els.downloadTxtBtn.addEventListener('click', () => {
+      downloadFile(currentData.text, `${baseName(currentData.filename)}.txt`, 'text/plain;charset=utf-8');
+    });
+
+    els.downloadSrtBtn.addEventListener('click', () => {
+      downloadFile(currentData.srt, `${baseName(currentData.filename)}.srt`, 'text/plain;charset=utf-8');
+    });
+
+    const evtSource = new EventSource('/api/events');
+    evtSource.addEventListener('progress', (e) => {
+      try {
+        const p = JSON.parse(e.data);
+        setProgress(p.pct, p.message);
+      } catch {}
+    });
+    evtSource.addEventListener('setup', (e) => {
+      try {
+        const p = JSON.parse(e.data);
+        els.setupProgress.classList.add('show');
+        const pct = Math.max(0, Math.min(100, Math.round(p.pct || 0)));
+        els.setupBarFill.style.width = `${pct}%`;
+        els.setupProgressPct.textContent = `${pct}%`;
+        if (p.message) els.setupProgressText.textContent = p.message;
+      } catch {}
+    });
+
+    loadStatus();
+    loadDictionary();
+  </script>
+</body>
+</html>
